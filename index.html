@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Snake 🐍</title>
+<style>
+    body {
+        background: #0b0b0b;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: white;
+        font-family: monospace;
+    }
+    canvas {
+        border: 2px solid #555;
+        margin-top: 10px;
+    }
+    #gameOver {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 600px;
+        height: 400px;
+        background: rgba(0,0,0,0.85);
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    button {
+        margin-top: 20px;
+        padding: 10px 25px;
+        background: black;
+        color: white;
+        border: 1px solid white;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    button:hover {
+        background: #222;
+    }
+</style>
+</head>
+<body>
+
+<h2>🍎 Manzanas: <span id="score">0</span></h2>
+
+<div style="position: relative;">
+    <canvas id="game" width="600" height="400"></canvas>
+    <div id="gameOver">
+        <h1>GAME OVER</h1>
+        <button onclick="resetGame()">Retry</button>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const gameOverScreen = document.getElementById("gameOver");
+
+const size = 20;
+
+// 🎵 Sonidos
+const eatSound = new Audio("sounds/eat.mp3");
+const deathSound = new Audio("sounds/death.mp3");
+
+let snake, direction, apple, score, running;
+
+document.addEventListener("keydown", e => {
+    if (!running) return;
+    if (e.key === "ArrowUp" && direction.y === 0) direction = {x: 0, y: -size};
+    if (e.key === "ArrowDown" && direction.y === 0) direction = {x: 0, y: size};
+    if (e.key === "ArrowLeft" && direction.x === 0) direction = {x: -size, y: 0};
+    if (e.key === "ArrowRight" && direction.x === 0) direction = {x: size, y: 0};
+});
+
+function randomApple() {
+    return {
+        x: Math.floor(Math.random() * (canvas.width / size)) * size,
+        y: Math.floor(Math.random() * (canvas.height / size)) * size
+    };
+}
+
+function resetGame() {
+    snake = [{x: 100, y: 100}];
+    direction = {x: size, y: 0};
+    apple = randomApple();
+    score = 0;
+    running = true;
+    document.getElementById("score").textContent = score;
+    gameOverScreen.style.display = "none";
+}
+
+function update() {
+    if (!running) return;
+
+    const head = {
+        x: snake[0].x + direction.x,
+        y: snake[0].y + direction.y
+    };
+
+    if (
+        head.x < 0 || head.y < 0 ||
+        head.x >= canvas.width || head.y >= canvas.height ||
+        snake.some(s => s.x === head.x && s.y === head.y)
+    ) {
+        running = false;
+        deathSound.currentTime = 0;
+        deathSound.play();
+        gameOverScreen.style.display = "flex";
+        return;
+    }
+
+    snake.unshift(head);
+
+    if (head.x === apple.x && head.y === apple.y) {
+        score++;
+        document.getElementById("score").textContent = score;
+        eatSound.currentTime = 0;
+        eatSound.play();
+        apple = randomApple();
+    } else {
+        snake.pop();
+    }
+}
+
+function draw() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(apple.x, apple.y, size, size);
+
+    ctx.fillStyle = "lime";
+    snake.forEach(s => ctx.fillRect(s.x, s.y, size, size));
+}
+
+function loop() {
+    update();
+    draw();
+}
+
+resetGame();
+setInterval(loop, 100);
+</script>
+
+</body>
+</html>
